@@ -17,7 +17,7 @@
     "accessor.BoundingBoxAccessor",
     "accessor.FeaturePoolElementAccessor",
     "accessor.ListPoolElementAccessor",
-    "accessor.NoiseChunkAccessor",
+    "accessor.PotionAccessor",
     "accessor.SinglePoolElementAccessor",
     "accessor.StructureTemplatePoolAccessor"
   ],
