@@ -1,19 +1,16 @@
 package com.yungnickyoung.minecraft.yungsapi.api;
-
 import com.yungnickyoung.minecraft.yungsapi.world.structure.jigsaw.JigsawManager;
 import com.yungnickyoung.minecraft.yungsapi.world.structure.jigsaw.element.YungJigsawPoolElement;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.pools.DimensionPadding;
 import net.minecraft.world.level.levelgen.structure.pools.JigsawPlacement;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
-
 import java.util.Optional;
-
 /**
  * <p><b>No longer required as of 1.19.2 now that structures can be done in JSON. Instead, you can simply set the
  * <code>type</code> field in your structure JSON to <code>yungsapi:yung_jigsaw</code>.</b></p>
@@ -62,7 +59,7 @@ public class YungJigsawManager {
     public static Optional<Structure.GenerationStub> assembleJigsawStructure(
             Structure.GenerationContext generationContext,
             Holder<StructureTemplatePool> startPool,
-            Optional<ResourceLocation> startJigsawNameOptional,
+            Optional<Identifier> startJigsawNameOptional,
             int maxDepth,
             BlockPos startPos,
             boolean useExpansionHack,

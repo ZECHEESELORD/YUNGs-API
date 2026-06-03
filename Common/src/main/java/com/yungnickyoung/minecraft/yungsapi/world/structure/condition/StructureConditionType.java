@@ -1,26 +1,22 @@
 package com.yungnickyoung.minecraft.yungsapi.world.structure.condition;
-
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.yungnickyoung.minecraft.yungsapi.YungsApiCommon;
-import net.minecraft.resources.ResourceLocation;
-
+import net.minecraft.resources.Identifier;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
-
 /**
  * Specifies the type of a specific {@link StructureCondition}.
  * This class also serves as the registration hub for StructureConditions and their corresponding types.
  */
 public interface StructureConditionType<C extends StructureCondition> {
     /* Utility maps for codecs. Simulates the approach vanilla registries use. */
-    Map<ResourceLocation, StructureConditionType<?>> CONDITION_TYPES_BY_NAME = new HashMap<>();
-    Map<StructureConditionType<?>, ResourceLocation> NAME_BY_CONDITION_TYPES = new HashMap<>();
-
+    Map<Identifier, StructureConditionType<?>> CONDITION_TYPES_BY_NAME = new HashMap<>();
+    Map<StructureConditionType<?>, Identifier> NAME_BY_CONDITION_TYPES = new HashMap<>();
     /* Codecs */
-    Codec<StructureConditionType<?>> CONDITION_TYPE_CODEC = ResourceLocation.CODEC
+    Codec<StructureConditionType<?>> CONDITION_TYPE_CODEC = Identifier.CODEC
             .flatXmap(
                     resourceLocation -> Optional.ofNullable(CONDITION_TYPES_BY_NAME.get(resourceLocation))
                             .map(DataResult::success)
@@ -28,10 +24,8 @@ public interface StructureConditionType<C extends StructureCondition> {
                     conditionType -> Optional.of(NAME_BY_CONDITION_TYPES.get(conditionType))
                             .map(DataResult::success)
                             .orElseGet(() -> DataResult.error(() -> "No ID found for condition type " + conditionType + ". Is it registered?")));
-
     Codec<StructureCondition> CONDITION_CODEC = StructureConditionType.CONDITION_TYPE_CODEC
             .dispatch("type", StructureCondition::type, StructureConditionType::codec);
-
     /* Types. Add any new types here! */
     StructureConditionType<AlwaysTrueCondition> ALWAYS_TRUE = register("always_true", AlwaysTrueCondition.CODEC);
     StructureConditionType<AnyOfCondition> ANY_OF = register("any_of", AnyOfCondition.CODEC);
@@ -46,24 +40,21 @@ public interface StructureConditionType<C extends StructureCondition> {
     StructureConditionType<PieceInHorizontalDirectionCondition> PIECE_IN_HORIZONTAL_DIRECTION = register("piece_in_horizontal_direction", PieceInHorizontalDirectionCondition.CODEC);
     StructureConditionType<RotationCondition> ROTATION = register("rotation", RotationCondition.CODEC);
     StructureConditionType<BiomeCondition> BIOME = register("biome", BiomeCondition.CODEC);
-
     /**
      * Utility method for registering StructureConditionTypes.
      */
-    static <C extends StructureCondition> StructureConditionType<C> register(ResourceLocation resourceLocation, MapCodec<C> codec) {
+    static <C extends StructureCondition> StructureConditionType<C> register(Identifier resourceLocation, MapCodec<C> codec) {
         StructureConditionType<C> conditionType = () -> codec;
         CONDITION_TYPES_BY_NAME.put(resourceLocation, conditionType);
         NAME_BY_CONDITION_TYPES.put(conditionType, resourceLocation);
         return conditionType;
     }
-
     /**
      * Private utility method for registering StructureConditionTypes native to YUNG's API.
      */
     private static <C extends StructureCondition> StructureConditionType<C> register(String id, MapCodec<C> codec) {
-        return register(ResourceLocation.fromNamespaceAndPath(YungsApiCommon.MOD_ID, id), codec);
+        return register(Identifier.fromNamespaceAndPath(YungsApiCommon.MOD_ID, id), codec);
     }
-
     /**
      * Supplies the codec for the {@link StructureCondition} corresponding to this StructureConditionType.
      */

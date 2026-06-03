@@ -2,13 +2,13 @@ package com.yungnickyoung.minecraft.yungsapi.world.structure.terrainadaptation.b
 
 import com.yungnickyoung.minecraft.yungsapi.mixin.BeardifierMixin;
 import com.yungnickyoung.minecraft.yungsapi.mixin.accessor.BeardifierAccessor;
-import com.yungnickyoung.minecraft.yungsapi.mixin.accessor.NoiseChunkAccessor;
 import com.yungnickyoung.minecraft.yungsapi.world.structure.YungJigsawStructure;
 import com.yungnickyoung.minecraft.yungsapi.world.structure.jigsaw.element.YungJigsawPoolElement;
 import com.yungnickyoung.minecraft.yungsapi.world.structure.terrainadaptation.adaptations.EnhancedTerrainAdaptation;
 import com.yungnickyoung.minecraft.yungsapi.world.structure.terrainadaptation.aquiferoverride.AquiferOverride;
 import com.yungnickyoung.minecraft.yungsapi.world.structure.terrainadaptation.aquiferoverride.AquiferOverrideMask;
 import com.yungnickyoung.minecraft.yungsapi.world.structure.terrainadaptation.aquiferoverride.AquiferOverrideMaskSupplier;
+import com.yungnickyoung.minecraft.yungsapi.world.structure.terrainadaptation.aquiferoverride.NoiseChunkDimensionsProvider;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
 import net.minecraft.core.Direction;
@@ -119,7 +119,7 @@ public class EnhancedBeardifierHelper {
             }
         }
 
-        Beardifier newBeardifier = new Beardifier(((BeardifierAccessor) original).getPieceIterator(), ((BeardifierAccessor) original).getJunctionIterator());
+        Beardifier newBeardifier = new Beardifier(((BeardifierAccessor) original).getPieces(), ((BeardifierAccessor) original).getJunctions(), ((BeardifierAccessor) original).getAffectedBox());
         EnhancedBeardifierData enhancedBeardifier = (EnhancedBeardifierData) newBeardifier;
         enhancedBeardifier.setEnhancedPieceIterator(enhancedBeardifierRigidList.iterator());
         enhancedBeardifier.setEnhancedJunctionIterator(enhancedJunctionList.iterator());
@@ -231,11 +231,11 @@ public class EnhancedBeardifierHelper {
 
     private static void updateAquiferOverrideMask(EnhancedBeardifierData data, AquiferOverride aquiferOverride, int x, int y, int z) {
         NoiseChunk noiseChunk = data.getNoiseChunk();
-        NoiseChunkAccessor noiseChunkAccessor = (NoiseChunkAccessor) noiseChunk;
+        NoiseChunkDimensionsProvider noiseChunkAccessor = (NoiseChunkDimensionsProvider) noiseChunk;
         AquiferOverrideMaskSupplier aquiferOverrideMaskSupplier = (AquiferOverrideMaskSupplier) noiseChunk;
 
-        int chunkHeight = noiseChunkAccessor.getNoiseSettings().height();
-        int minY = noiseChunkAccessor.getNoiseSettings().minY();
+        int chunkHeight = noiseChunkAccessor.yungsapi$getHeight();
+        int minY = noiseChunkAccessor.yungsapi$getMinY();
 
         AquiferOverrideMask aquiferOverrideMask = aquiferOverrideMaskSupplier.getOrCreateAquiferOverrideMask(() -> new AquiferOverrideMask(chunkHeight, minY));
         aquiferOverrideMask.set(x, y, z);

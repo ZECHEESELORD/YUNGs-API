@@ -1,5 +1,4 @@
 package com.yungnickyoung.minecraft.yungsapi.world.structure.jigsaw.element;
-
 import com.google.common.collect.Lists;
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
@@ -11,12 +10,11 @@ import com.yungnickyoung.minecraft.yungsapi.module.StructurePoolElementTypeModul
 import com.yungnickyoung.minecraft.yungsapi.world.structure.condition.StructureCondition;
 import com.yungnickyoung.minecraft.yungsapi.world.structure.modifier.StructureModifier;
 import com.yungnickyoung.minecraft.yungsapi.world.structure.terrainadaptation.adaptations.EnhancedTerrainAdaptation;
-import net.minecraft.MethodsReturnNonnullByDefault;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Vec3i;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
@@ -28,31 +26,20 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.pools.SinglePoolElement;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElementType;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
-import net.minecraft.world.level.levelgen.structure.templatesystem.BlockIgnoreProcessor;
-import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplacementProcessor;
-import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
-import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
-import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorList;
-import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType;
-import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
-import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
-
+import net.minecraft.world.level.levelgen.structure.templatesystem.*;
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
-
 /**
  * Custom {@link SinglePoolElement} with support for many additional settings.
  */
 @ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
 public class YungJigsawSinglePoolElement extends YungJigsawPoolElement {
-    private static final Codec<Either<ResourceLocation, StructureTemplate>> TEMPLATE_CODEC = Codec.of(
-            YungJigsawSinglePoolElement::encodeTemplate, ResourceLocation.CODEC.map(Either::left));
-
+    private static final Codec<Either<Identifier, StructureTemplate>> TEMPLATE_CODEC = Codec.of(
+            YungJigsawSinglePoolElement::encodeTemplate, Identifier.CODEC.map(Either::left));
     public static final MapCodec<YungJigsawSinglePoolElement> CODEC = RecordCodecBuilder.mapCodec((builder) -> builder
             .group(
                     templateCodec(),
@@ -67,18 +54,14 @@ public class YungJigsawSinglePoolElement extends YungJigsawPoolElement {
                     ignoreBoundsCodec(),
                     conditionCodec(),
                     enhancedTerrainAdaptationCodec(),
-                    ResourceLocation.CODEC.optionalFieldOf("deadend_pool").forGetter(element -> element.deadendPool),
+                    Identifier.CODEC.optionalFieldOf("deadend_pool").forGetter(element -> element.deadendPool),
                     StructureModifier.CODEC.listOf().optionalFieldOf("modifiers", new ArrayList<>()).forGetter(element -> element.modifiers)
             ).apply(builder, YungJigsawSinglePoolElement::new));
-
     private static final Comparator<StructureTemplate.JigsawBlockInfo> HIGHEST_SELECTION_PRIORITY_FIRST =
             Comparator.comparingInt(StructureTemplate.JigsawBlockInfo::selectionPriority).reversed();
-
-
-    public final Either<ResourceLocation, StructureTemplate> template;
+    public final Either<Identifier, StructureTemplate> template;
     public final Holder<StructureProcessorList> processors;
     public final Optional<LiquidSettings> overrideLiquidSettings;
-
     /**
      * Whether this piece should apply dead end adjustments.
      * If enabled, this piece has the possibility of being converted into one of its deadend pool pieces under certain conditions:
@@ -96,17 +79,15 @@ public class YungJigsawSinglePoolElement extends YungJigsawPoolElement {
      * jigsaw block, your structure's generation may get stuck in an infinite loop!
      * </p>
      */
-    public final Optional<ResourceLocation> deadendPool;
-
+    public final Optional<Identifier> deadendPool;
     /**
      * Post-placement modifiers.
      * These are modifications run on a piece after the entire structure's layout has been generated,
      * allowing for last-second conditional changes.
      */
     public final List<StructureModifier> modifiers;
-
     public YungJigsawSinglePoolElement(
-            Either<ResourceLocation, StructureTemplate> template,
+            Either<Identifier, StructureTemplate> template,
             Holder<StructureProcessorList> processors,
             StructureTemplatePool.Projection projection,
             Optional<LiquidSettings> overrideLiquidSettings,
@@ -118,7 +99,7 @@ public class YungJigsawSinglePoolElement extends YungJigsawPoolElement {
             boolean ignoreBounds,
             StructureCondition condition,
             Optional<EnhancedTerrainAdaptation> enhancedTerrainAdaptation,
-            Optional<ResourceLocation> deadendPool,
+            Optional<Identifier> deadendPool,
             List<StructureModifier> modifiers
     ) {
         super(projection, name, maxCount, minRequiredDepth, maxPossibleDepth, isPriority, ignoreBounds, condition, enhancedTerrainAdaptation);
@@ -128,13 +109,11 @@ public class YungJigsawSinglePoolElement extends YungJigsawPoolElement {
         this.deadendPool = deadendPool;
         this.modifiers = modifiers;
     }
-
     @Override
     public Vec3i getSize(StructureTemplateManager structureTemplateManager, Rotation rotation) {
         StructureTemplate structureTemplate = this.getTemplate(structureTemplateManager);
         return structureTemplate.getSize(rotation);
     }
-
     @Override
     public List<StructureTemplate.JigsawBlockInfo> getShuffledJigsawBlocks(
             StructureTemplateManager structureTemplateManager,
@@ -147,17 +126,14 @@ public class YungJigsawSinglePoolElement extends YungJigsawPoolElement {
         sortBySelectionPriority(jigsawBlocks);
         return jigsawBlocks;
     }
-
     private static void sortBySelectionPriority(List<StructureTemplate.JigsawBlockInfo> jigsawBlocks) {
         jigsawBlocks.sort(HIGHEST_SELECTION_PRIORITY_FIRST);
     }
-
     @Override
     public BoundingBox getBoundingBox(StructureTemplateManager structureTemplateManager, BlockPos blockPos, Rotation rotation) {
         StructureTemplate structureTemplate = this.getTemplate(structureTemplateManager);
         return structureTemplate.getBoundingBox((new StructurePlaceSettings()).setRotation(rotation), blockPos);
     }
-
     @Override
     public boolean place(StructureTemplateManager structureTemplateManager,
                          WorldGenLevel worldGenLevel,
@@ -179,27 +155,21 @@ public class YungJigsawSinglePoolElement extends YungJigsawPoolElement {
             for (StructureTemplate.StructureBlockInfo structureBlockInfo : StructureTemplate.processBlockInfos(worldGenLevel, pos, pivotPos, structurePlaceSettings, this.getDataMarkers(structureTemplateManager, pos, rotation, false))) {
                 this.handleDataMarker(worldGenLevel, structureBlockInfo, pos, rotation, randomSource, boundingBox);
             }
-
             return true;
         }
     }
-
-    public Optional<ResourceLocation> getDeadendPool() {
+    public Optional<Identifier> getDeadendPool() {
         return this.deadendPool;
     }
-
     public boolean hasModifiers() {
         return !this.modifiers.isEmpty();
     }
-
     public StructureTemplate getTemplate(StructureTemplateManager structureTemplateManager) {
         return this.template.map(structureTemplateManager::getOrCreate, Function.identity());
     }
-
     public StructurePoolElementType<?> getType() {
         return StructurePoolElementTypeModule.YUNG_SINGLE_ELEMENT;
     }
-
     public String toString() {
         return String.format("YungJigsawSingle[%s][%s][%s][%s]",
                 this.name.orElse("<unnamed>"),
@@ -207,7 +177,6 @@ public class YungJigsawSinglePoolElement extends YungJigsawPoolElement {
                 this.maxCount.isPresent() ? maxCount.get() : "no max count",
                 this.isPriority);
     }
-
     private StructurePlaceSettings getSettings(Rotation rotation, BoundingBox boundingBox, LiquidSettings liquidSettings, boolean replaceJigsaws) {
         StructurePlaceSettings structurePlaceSettings = new StructurePlaceSettings();
         structurePlaceSettings.setBoundingBox(boundingBox);
@@ -220,41 +189,33 @@ public class YungJigsawSinglePoolElement extends YungJigsawPoolElement {
         if (!replaceJigsaws) {
             structurePlaceSettings.addProcessor(JigsawReplacementProcessor.INSTANCE);
         }
-
         this.processors.value().list().forEach(structurePlaceSettings::addProcessor);
         this.getProjection().getProcessors().forEach(structurePlaceSettings::addProcessor);
         return structurePlaceSettings;
     }
-
     private List<StructureTemplate.StructureBlockInfo> getDataMarkers(StructureTemplateManager structureTemplateManager, BlockPos blockPos, Rotation rotation, boolean isPositionLocal) {
         StructureTemplate structureTemplate = this.getTemplate(structureTemplateManager);
         List<StructureTemplate.StructureBlockInfo> structureBlocks = structureTemplate.filterBlocks(blockPos, (new StructurePlaceSettings()).setRotation(rotation), Blocks.STRUCTURE_BLOCK, isPositionLocal);
         List<StructureTemplate.StructureBlockInfo> dataBlocks = Lists.newArrayList();
-
         for (StructureTemplate.StructureBlockInfo block : structureBlocks) {
-            StructureMode structureMode = StructureMode.valueOf(block.nbt().getString("mode"));
+            StructureMode structureMode = StructureMode.valueOf(block.nbt().getStringOr("mode", "DATA"));
             if (structureMode == StructureMode.DATA) {
                 dataBlocks.add(block);
             }
         }
-
         return dataBlocks;
     }
-
     public static <E extends YungJigsawSinglePoolElement> RecordCodecBuilder<E, Holder<StructureProcessorList>> processorsCodec() {
         return StructureProcessorType.LIST_CODEC.fieldOf("processors").forGetter(element -> element.processors);
     }
-
-    public static <E extends YungJigsawSinglePoolElement> RecordCodecBuilder<E, Either<ResourceLocation, StructureTemplate>> templateCodec() {
+    public static <E extends YungJigsawSinglePoolElement> RecordCodecBuilder<E, Either<Identifier, StructureTemplate>> templateCodec() {
         return TEMPLATE_CODEC.fieldOf("location").forGetter(element -> element.template);
     }
-
     public static <E extends YungJigsawSinglePoolElement> RecordCodecBuilder<E, Optional<LiquidSettings>> overrideLiquidSettingsCodec() {
         return LiquidSettings.CODEC.optionalFieldOf("override_liquid_settings").forGetter(element -> element.overrideLiquidSettings);
     }
-
-    private static <T> DataResult<T> encodeTemplate(Either<ResourceLocation, StructureTemplate> either, DynamicOps<T> ops, T template) {
-        Optional<ResourceLocation> optional = either.left();
-        return !optional.isPresent() ? DataResult.error(() -> "Can not serialize a runtime pool element") : ResourceLocation.CODEC.encode(optional.get(), ops, template);
+    private static <T> DataResult<T> encodeTemplate(Either<Identifier, StructureTemplate> either, DynamicOps<T> ops, T template) {
+        Optional<Identifier> optional = either.left();
+        return !optional.isPresent() ? DataResult.error(() -> "Can not serialize a runtime pool element") : Identifier.CODEC.encode(optional.get(), ops, template);
     }
 }

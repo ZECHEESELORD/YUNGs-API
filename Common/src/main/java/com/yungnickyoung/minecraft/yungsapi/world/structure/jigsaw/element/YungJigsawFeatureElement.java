@@ -1,11 +1,9 @@
 package com.yungnickyoung.minecraft.yungsapi.world.structure.jigsaw.element;
-
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.yungnickyoung.minecraft.yungsapi.module.StructurePoolElementTypeModule;
 import com.yungnickyoung.minecraft.yungsapi.world.structure.condition.StructureCondition;
 import com.yungnickyoung.minecraft.yungsapi.world.structure.terrainadaptation.adaptations.EnhancedTerrainAdaptation;
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.FrontAndTop;
@@ -28,16 +26,13 @@ import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
-
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
 import java.util.Optional;
-
 /**
  * Custom {@link FeaturePoolElement} with support for many additional settings.
  */
 @ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
 public class YungJigsawFeatureElement extends YungJigsawPoolElement {
     public static final MapCodec<YungJigsawFeatureElement> CODEC = RecordCodecBuilder.mapCodec((builder) -> builder
             .group(
@@ -52,10 +47,8 @@ public class YungJigsawFeatureElement extends YungJigsawPoolElement {
                     conditionCodec(),
                     enhancedTerrainAdaptationCodec()
             ).apply(builder, YungJigsawFeatureElement::new));
-
     private final Holder<PlacedFeature> feature;
     private final CompoundTag defaultJigsawNBT;
-
     public YungJigsawFeatureElement(
             Holder<PlacedFeature> feature,
             StructureTemplatePool.Projection projection,
@@ -72,14 +65,11 @@ public class YungJigsawFeatureElement extends YungJigsawPoolElement {
         this.feature = feature;
         this.defaultJigsawNBT = this.fillDefaultJigsawNBT();
     }
-
     /* OVERRIDES */
-
     @Override
     public Vec3i getSize(StructureTemplateManager structureTemplateManager, Rotation rotation) {
         return Vec3i.ZERO;
     }
-
     @Override
     public List<StructureTemplate.JigsawBlockInfo> getShuffledJigsawBlocks(
             StructureTemplateManager structureTemplateManager,
@@ -93,13 +83,11 @@ public class YungJigsawFeatureElement extends YungJigsawPoolElement {
                         Blocks.JIGSAW.defaultBlockState().setValue(JigsawBlock.ORIENTATION, FrontAndTop.fromFrontAndTop(Direction.DOWN, Direction.SOUTH)),
                         this.defaultJigsawNBT)));
     }
-
     @Override
     public BoundingBox getBoundingBox(StructureTemplateManager structureTemplateManager, BlockPos blockPos, Rotation rotation) {
         Vec3i size = this.getSize(structureTemplateManager, rotation);
         return new BoundingBox(blockPos.getX(), blockPos.getY(), blockPos.getZ(), blockPos.getX() + size.getX(), blockPos.getY() + size.getY(), blockPos.getZ() + size.getZ());
     }
-
     @Override
     public boolean place(StructureTemplateManager structureTemplateManager,
                          WorldGenLevel worldGenLevel,
@@ -115,7 +103,6 @@ public class YungJigsawFeatureElement extends YungJigsawPoolElement {
     ) {
         return this.feature.value().place(worldGenLevel, chunkGenerator, randomSource, pos);
     }
-
     private CompoundTag fillDefaultJigsawNBT() {
         CompoundTag $$0 = new CompoundTag();
         $$0.putString("name", "minecraft:bottom");
@@ -125,11 +112,9 @@ public class YungJigsawFeatureElement extends YungJigsawPoolElement {
         $$0.putString("joint", JigsawBlockEntity.JointType.ROLLABLE.getSerializedName());
         return $$0;
     }
-
     public StructurePoolElementType<?> getType() {
         return StructurePoolElementTypeModule.YUNG_FEATURE_ELEMENT;
     }
-
     public String toString() {
         return String.format("YungJigsawSingle[%s][%s][%s][%s]",
                 this.name.orElse("<unnamed>"),

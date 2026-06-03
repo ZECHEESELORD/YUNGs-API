@@ -2,6 +2,7 @@ package com.yungnickyoung.minecraft.yungsapi.mixin;
 
 import com.yungnickyoung.minecraft.yungsapi.world.structure.terrainadaptation.aquiferoverride.AquiferOverrideMask;
 import com.yungnickyoung.minecraft.yungsapi.world.structure.terrainadaptation.aquiferoverride.AquiferOverrideMaskSupplier;
+import com.yungnickyoung.minecraft.yungsapi.world.structure.terrainadaptation.aquiferoverride.NoiseChunkDimensionsProvider;
 import com.yungnickyoung.minecraft.yungsapi.world.structure.terrainadaptation.aquiferoverride.SolidifyAquiferOverride;
 import com.yungnickyoung.minecraft.yungsapi.world.structure.terrainadaptation.beardifier.EnhancedBeardifierData;
 import net.minecraft.world.level.block.Blocks;
@@ -25,10 +26,22 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.util.function.Supplier;
 
 @Mixin(NoiseChunk.class)
-public abstract class NoiseChunkMixin implements AquiferOverrideMaskSupplier {
+public abstract class NoiseChunkMixin implements AquiferOverrideMaskSupplier, NoiseChunkDimensionsProvider {
     @Shadow
     @Final
     private DensityFunctions.BeardifierOrMarker beardifier;
+
+    @Shadow
+    @Final
+    private int cellCountY;
+
+    @Shadow
+    @Final
+    private int cellNoiseMinY;
+
+    @Shadow
+    @Final
+    private int cellHeight;
 
     @Shadow
     public abstract int blockX();
@@ -38,10 +51,6 @@ public abstract class NoiseChunkMixin implements AquiferOverrideMaskSupplier {
 
     @Shadow
     public abstract int blockZ();
-
-    @Shadow
-    @Final
-    private NoiseSettings noiseSettings;
 
     @Unique
     private ThreadLocal<AquiferOverrideMask> aquiferOverrideMask = new ThreadLocal<>();
@@ -65,7 +74,7 @@ public abstract class NoiseChunkMixin implements AquiferOverrideMaskSupplier {
     private void yungsapi_dontFillMarkedPositions(CallbackInfoReturnable<BlockState> cir) {
         BlockState retVal = cir.getReturnValue();
         if (retVal != null && (retVal.is(Blocks.WATER) || retVal.is(Blocks.LAVA))) {
-            AquiferOverrideMask mask = this.getOrCreateAquiferOverrideMask(() -> new AquiferOverrideMask(this.noiseSettings.height(), this.noiseSettings.minY()));
+            AquiferOverrideMask mask = this.getOrCreateAquiferOverrideMask(() -> new AquiferOverrideMask(this.yungsapi$getHeight(), this.yungsapi$getMinY()));
 
             // Special handling for SolidifyAquiferOverride
             if (mask.getAquiferOverride() instanceof SolidifyAquiferOverride solidifyAquiferOverride) {
@@ -84,5 +93,17 @@ public abstract class NoiseChunkMixin implements AquiferOverrideMaskSupplier {
             this.aquiferOverrideMask.set(aquiferOverrideMaskSupplier.get());
         }
         return this.aquiferOverrideMask.get();
+    }
+
+    @Unique
+    @Override
+    public int yungsapi$getHeight() {
+        return this.cellCountY * this.cellHeight;
+    }
+
+    @Unique
+    @Override
+    public int yungsapi$getMinY() {
+        return this.cellNoiseMinY * this.cellHeight;
     }
 }
